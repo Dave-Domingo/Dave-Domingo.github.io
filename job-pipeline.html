@@ -6,7 +6,7 @@
     <title>Job Application Companion | Dave Domingo</title>
     <meta name="description" content="How an AI job application companion actually works. Automated resume and cover letter generation with human-in-the-loop review, live and in active use.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="css/core.css?v=5">
+    <link rel="stylesheet" href="css/core.css?v=8">
     <link rel="stylesheet" href="css/job-pipeline.css?v=5">
   </head>
   <body>
@@ -21,9 +21,9 @@
           <div class="nav-dropdown">
             <button class="nav-dropdown-trigger" aria-expanded="false" aria-haspopup="true" onclick="toggleWorkDropdown(this)">Work</button>
             <div class="nav-dropdown-menu" hidden>
+              <a href="adis.html">AI Disaster Intelligence System</a>
               <a href="job-pipeline.html">Job Application Companion</a>
               <a href="research-framework.html">Research-to-Artifact System</a>
-              <span class="dropdown-item-disabled">Governed AI Decision &amp; Execution Framework <span class="soon-tag">Soon</span></span>
             </div>
           </div>
           <a href="resume.html">Resume</a>
@@ -43,6 +43,7 @@
       <div class="container">
         <div class="eyebrow">Job application companion</div>
         <h1>A job-search companion built for selective, hands-on use.</h1>
+        <p class="hero-lede">It refines resume bullets and automates the manual parts of applying, so job seekers can focus on high-leverage actions. Governance and guardrails keep every claim tied to verified facts.</p>
         <div class="status-line">Live and in active use, deployed for one additional user beyond myself. Self-service onboarding for more users is next.</div>
         <div class="btn-row">
           <a href="#system-map" class="btn-pill btn-pill-primary">View workflow</a>
@@ -61,9 +62,11 @@
     <!-- B. Problem / prior workflow -->
     <section class="section">
       <div class="container">
-        <div class="prose-block">
+        <div class="section-heading">
           <div class="eyebrow">Why this exists</div>
           <h2>Twelve years without a resume</h2>
+        </div>
+        <div class="prose-block">
           <p>I used AI in various capacities for real estate and investing for three years, namely to help with marketing and sales. Eventually, I started preferring the AI implementation work over real estate and decided I wanted to find a job that focuses on AI. The problem was that after 12 years of total employment, I had never needed a resume or cover letter. Furthermore, I was doing a career pivot, which meant my work required translation.</p>
           <p>After 6-8 weeks of using ChatGPT to help refine my resume, I decided that I needed to solve for scale. Around that time, I saw some unsettling data from LinkedIn about job application conversion rates, and at my current volume it could reasonably take 10+ months. If I could scale the repeat labor, I would recapture time that would allow me to focus on improving my position (certifications, projects, etc.) and leaning further into the human element, like networking or getting involved in the community. Slowly my personal use evolved to a live deployment for my friend Grace, who was also pursuing a job transition while working full time.</p>
         </div>
@@ -73,9 +76,11 @@
     <!-- C. What I built -->
     <section class="section section-tint">
       <div class="container">
-        <div class="prose-block">
+        <div class="section-heading">
           <div class="eyebrow">What I built</div>
           <h2>Designed to use only verified facts</h2>
+        </div>
+        <div class="prose-block">
           <p>I built a tool that generates tailored resumes and cover letters from a job posting, built so that everything it writes traces back to something I actually did. It reads a job posting, pulls relevant facts from my own verified history, drafts a resume shaped to that specific role, and enforces hard limits on what it's allowed to claim. I review and can override every selection before anything goes out.</p>
         </div>
       </div>
@@ -575,7 +580,7 @@
       <div class="container">
         <div class="section-heading">
           <div class="eyebrow">Control boundaries</div>
-          <h2>Where the model stops and I start</h2>
+          <h2>Human in the loop</h2>
         </div>
         <div class="triad-grid">
           <div class="triad-col c1">

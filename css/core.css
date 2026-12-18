@@ -511,7 +511,7 @@ img, svg {
 }
 
 .soon-tag {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   background: var(--code-bg);
   border-radius: 10px;
@@ -564,6 +564,13 @@ img, svg {
   padding: var(--space-9) 0;
 }
 
+/* Hero intro: a short description in body size, above the smaller status line */
+.hero-lede {
+  max-width: 640px;
+  margin: 0 auto var(--space-4);
+  font-size: var(--text-body);
+}
+
 .status-line {
   font-family: var(--font-sans);
   font-size: var(--text-small);
@@ -606,7 +613,7 @@ img, svg {
 
 .at-a-glance-label {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -679,6 +686,20 @@ img, svg {
 
 .decision-card p {
   margin: 0;
+}
+
+/* Small accent label at the top of a decision card. Moved here from
+   research-framework.css when adis.html became the second page to use it.
+   Works on a div or an h3 (adis.html uses h3 for heading order). */
+.decision-card .dc-condition {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 var(--space-2);
 }
 
 /* Three-column boundary/ownership split (uses the resume/coverletter/subcard
@@ -836,13 +857,13 @@ button.term-pill:hover {
 .bug-story h3 {
   font-family: var(--font-sans);
   font-weight: 500;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--text-primary);
   margin: 0 0 var(--space-2);
 }
 
 .bug-story .bs-note {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
   margin: 0 0 var(--space-5);
 }

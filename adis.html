@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADIS, AI Disaster Intelligence System | Dave Domingo</title>
+    <meta name="description" content="A hackathon prototype that turns drone photos of blocked roads into a ranked clearing order, with people reviewing the uncertain ones.">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/core.css?v=8">
+    <link rel="stylesheet" href="css/adis.css?v=6">
+  </head>
+  <body>
+
+    <header class="site-header" id="top">
+      <div class="container site-header-inner">
+        <div class="site-identity">
+          <a href="index.html" class="site-name">Dave Domingo</a>
+          <span class="status-pill"><span class="status-dot" aria-hidden="true"></span>Open to opportunities</span>
+        </div>
+        <nav class="site-nav" id="site-nav">
+          <div class="nav-dropdown">
+            <button class="nav-dropdown-trigger" aria-expanded="false" aria-haspopup="true" onclick="toggleWorkDropdown(this)">Work</button>
+            <div class="nav-dropdown-menu" hidden>
+              <a href="adis.html">AI Disaster Intelligence System</a>
+              <a href="job-pipeline.html">Job Application Companion</a>
+              <a href="research-framework.html">Research-to-Artifact System</a>
+            </div>
+          </div>
+          <a href="resume.html">Resume</a>
+          <a href="contact.html">Contact</a>
+        </nav>
+        <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation" onclick="toggleMobileNav(this)">
+          <span class="nav-toggle-bar"></span>
+          <span class="nav-toggle-bar"></span>
+          <span class="nav-toggle-bar"></span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+    <!-- 1. Opening -->
+    <section class="section hero">
+      <div class="container">
+        <div class="eyebrow">AI Disaster Intelligence System (ADIS)</div>
+        <h1>Rapid decision-making in disaster relief</h1>
+        <p class="hero-lede">ADIS uses AI to bring disaster intelligence into one place, helping relief teams decide what to do first as conditions change. This prototype starts with computer vision, turning drone photos of blocked roads into a ranked clearing order.</p>
+        <div class="status-line">I was the captain of Team KeyLucent in the 2026 SAS Hackathon. ADIS was our final submission and placed second in the Public Sector track.</div>
+        <div class="btn-row">
+          <a href="#how-it-works" class="btn-pill btn-pill-primary">How it works</a>
+          <a href="#model-training" class="btn-pill btn-pill-secondary">Model training</a>
+          <a href="#results" class="btn-pill btn-pill-secondary">Results</a>
+          <a href="https://github.com/Dave-Domingo/ADIS" class="btn-pill btn-pill-secondary" target="_blank" rel="noopener">GitHub</a>
+        </div>
+
+        <figure class="photo-pair">
+          <div class="photo-pair-grid">
+            <div class="photo-pair-item">
+              <picture>
+                <source srcset="img/adis-14786-before.webp" type="image/webp">
+                <img src="img/adis-14786-before.jpg" alt="Drone photo looking straight down at a two-lane road after Hurricane Michael. A side street leading off it is buried in sand and debris, and one car sits on the main road." width="720" height="540" fetchpriority="high">
+              </picture>
+              <span class="photo-pair-label">Drone photo</span>
+            </div>
+            <div class="photo-pair-item">
+              <picture>
+                <source srcset="img/adis-14786-outlined.webp" type="image/webp">
+                <img src="img/adis-14786-outlined.jpg" alt="The same photo with a red outline over the sand-covered side street, where ADIS labeled the road as blocked. A small second patch is outlined nearby. The open main road and the car are not outlined." width="720" height="540">
+              </picture>
+              <span class="photo-pair-label">Outlined by ADIS</span>
+            </div>
+          </div>
+          <figcaption>A side street buried in sand after Hurricane Michael, before and after ADIS outlined the blockage. The model had never trained on this photo. Photo: <a href="https://doi.org/10.1038/s41597-023-02799-4" target="_blank" rel="noopener">RescueNet dataset</a> (Rahnemoonfar, Chowdhury and Murphy, 2023). Outline added by ADIS.</figcaption>
+        </figure>
+
+        <div class="at-a-glance-label">At a glance</div>
+        <div class="glance-row">
+          <div class="glance-card"><p>36 drone photos became a map of 21 obstacles with a recommended clearing order.</p></div>
+          <div class="glance-card"><p>A vision model fine-tuned on 3,595 hurricane photos, then tested side by side with a public model.</p></div>
+          <div class="glance-card"><p>Uncertain detections go to a person, so reviewers spend time only where judgment is needed.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Why this exists -->
+    <section class="section section-tint">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">The problem</div>
+          <h2>Solving capacity limitations when lives are on the line</h2>
+        </div>
+        <div class="prose-block">
+          <p>The immediate aftermath of a disaster is when information is most chaotic and uncertain. An emergency operations center (EOC) has to make sense of it all with limited people and time, and any inefficiency there affects the people waiting for help. ADIS is designed to increase that capacity, so the EOC can act sooner.</p>
+          <p>I put together and captained Team KeyLucent for the 2026 SAS Hackathon, with Ned Babbott and Matt Strand. The idea began with Ned, who wanted to use drones to find evacuation routes. I asked how AI could help, and that question became ADIS.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. How it works -->
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">System map</div>
+          <h2>The six steps</h2>
+        </div>
+        <div class="prose-block">
+          <p>The design starts from the list a decision-maker needs and works backwards. Every step passes its results along in one standard format, so any step can be tested or replaced without rebuilding the rest.</p>
+        </div>
+
+        <figure class="flow-map" aria-labelledby="flow-map-caption">
+          <div class="flow-map-grid">
+            <div class="flow-col flow-in">
+              <div class="flow-col-label">In</div>
+              <div class="flow-node">
+                <span class="flow-node-title">Drone flights</span>
+                <span class="flow-node-note">Steps 1 to 4</span>
+              </div>
+              <div class="flow-node">
+                <span class="flow-node-title">Reviewer decisions</span>
+                <span class="flow-node-note">Confirm, reject or correct</span>
+              </div>
+            </div>
+            <div class="flow-arrow" aria-hidden="true"></div>
+            <div class="flow-col flow-center">
+              <div class="flow-node flow-record">
+                <span class="flow-node-title">Shared record</span>
+                <span class="flow-node-note">Saved once, in order. It can only be added to.</span>
+              </div>
+            </div>
+            <div class="flow-arrow" aria-hidden="true"></div>
+            <div class="flow-col flow-out">
+              <div class="flow-col-label">Out</div>
+              <div class="flow-node"><span class="flow-node-title">Map</span></div>
+              <div class="flow-node"><span class="flow-node-title">Review list</span></div>
+              <div class="flow-node">
+                <span class="flow-node-title">CSV</span>
+                <span class="flow-node-note">Step 5</span>
+              </div>
+              <div class="flow-node">
+                <span class="flow-node-title">Clearing order</span>
+                <span class="flow-node-note">Step 6</span>
+              </div>
+            </div>
+          </div>
+          <figcaption id="flow-map-caption">Drone flights and reviewer decisions feed one shared record. The map, the review list, the CSV and the clearing order are all built from it.</figcaption>
+        </figure>
+
+        <ol class="step-list">
+          <li><strong>Georeference.</strong> ADIS works out where each photo was taken and how much ground each pixel covers. Individual photos can be dropped into a folder and processed automatically. A full drone survey can be stitched into one map.</li>
+          <li><strong>Detect.</strong> A computer vision model labels every pixel as blocked road, clear road, vehicle or one of eight other categories.</li>
+          <li><strong>Measure and map.</strong> The blocked pixels become an outline with a size and a location. Anything too far from a street is set aside.</li>
+          <li><strong>Consolidate.</strong> Reports of the same blockage are merged into one record. A second flight that sees the same blockage raises its confidence.</li>
+          <li><strong>Deliver.</strong> The current list is exported as a CSV, a lightweight format chosen to suit a PACE communications plan (primary, alternate, contingency and emergency) during disaster relief.</li>
+          <li><strong>Prioritize.</strong> ADIS calculates how much each blockage slows travel from hospitals and fire stations, then recommends an order for clearing them.</li>
+        </ol>
+
+        <div class="prose-block sub-block">
+          <h3>One source of truth</h3>
+          <p>Every batch of drone detections and every reviewer decision is saved once, in order, to a record that can only be added to. The map, the review list and the clearing order are all built from that record. If two people are working from different copies, ADIS merges them and rebuilds the same picture for both.</p>
+          <p>We tested this between a local PC and SAS Viya. Both arrived at the same 61 obstacles, with the same status and confidence for each one.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Training the model -->
+    <section class="section section-tint" id="model-training">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Model training</div>
+          <h2>Fine-tuning the vision model</h2>
+        </div>
+        <div class="prose-block">
+          <p><strong>The starting point.</strong> We fine-tuned SegFormer-B2, an NVIDIA model that had already learned to recognize roads, cars and buildings from street-level photos. The new training data was 3,595 drone photos taken after Hurricane Michael, with every pixel labeled by people. Two other sets of photos were kept out of training, one for tuning and one for the final test.</p>
+          <p><strong>The challenge.</strong> Blocked roads make up only 1.6% of the pixels in those photos. A model could ignore them completely and still look accurate. To prevent that, half of the training examples were centered on a blockage, and mistakes on blocked roads counted three times as much.</p>
+        </div>
+
+        <div class="round-row">
+          <div class="round-card">
+            <div class="round-label">Round 1</div>
+            <div class="round-field-label">What changed</div>
+            <p>Training weighted heavily toward blockages</p>
+            <div class="round-field-label">What happened</div>
+            <p>It found more blockages than the public model, and flagged 25% of clear photos by mistake. The public model flagged 14%.</p>
+          </div>
+          <div class="round-card is-kept">
+            <div class="round-label">Round 2 <span class="round-kept">Kept</span></div>
+            <div class="round-field-label">What changed</div>
+            <p>40% of the examples were scenes with no blocked road, many of them heavily damaged. The extra penalty was removed.</p>
+            <div class="round-field-label">What happened</div>
+            <p>False alarms fell to 17%, and it still found slightly more blockages than the public model.</p>
+          </div>
+          <div class="round-card">
+            <div class="round-label">Round 3</div>
+            <div class="round-field-label">What changed</div>
+            <p>A larger model, trained with the lessons from both rounds</p>
+            <div class="round-field-label">What happened</div>
+            <p>It was slower and no more accurate.</p>
+          </div>
+        </div>
+
+        <div class="prose-block">
+          <p>We kept the lighter model from round 2. It's also the better fit for a laptop in the field.</p>
+          <p><strong>Setting the cutoff.</strong> The last step was choosing how sure the model has to be before it calls a road blocked. A low setting creates more false alarms, and a high one misses more blockages. We tested several settings on 449 photos with a typical mix of scenes and kept the one with the best balance.</p>
+        </div>
+
+        <div class="prose-block sub-block">
+          <h3>Side by side with a public model</h3>
+          <p>Both models were scored on the same photos, against the same human labels.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col"><span class="visually-hidden">Measure</span></th>
+                <th scope="col" class="col-adis">ADIS</th>
+                <th scope="col">Public model</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group-row"><th scope="colgroup" colspan="3">60 test photos, chosen to include many blockages</th></tr>
+              <tr><th scope="row">Blockages found</th><td class="col-adis">43 of 53 (81%)</td><td>37 of 53 (70%)</td></tr>
+              <tr><th scope="row">False alarms on clear photos</th><td class="col-adis">9 of 20</td><td>4 of 20</td></tr>
+              <tr><th scope="row">Overlap with human-drawn outlines</th><td class="col-adis">0.50</td><td>0.45</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="group-row"><th scope="colgroup" colspan="3">449 photos with a typical mix</th></tr>
+              <tr><th scope="row">Blockages found</th><td class="col-adis">61 of 83 (73%)</td><td>60 of 83 (72%)</td></tr>
+              <tr><th scope="row">False alarms on clear photos</th><td class="col-adis">67 of 386</td><td>55 of 386</td></tr>
+              <tr><th scope="row">Overlap with human-drawn outlines</th><td class="col-adis">0.36</td><td>0.39</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="group-row"><th scope="colgroup" colspan="3">Size and speed</th></tr>
+              <tr><th scope="row">Parameters</th><td class="col-adis">27 million</td><td>64 million</td></tr>
+              <tr><th scope="row">Seconds per photo</th><td class="col-adis">0.74</td><td>1.62</td></tr>
+            </tbody>
+          </table>
+          <p class="table-note">Note: The 449 photos were also used to tune ADIS, which gives it a slight advantage there. ADIS ran at a lower numeric precision, which accounts for some of its speed.</p>
+        </div>
+
+        <div class="prose-block">
+          <p>ADIS finds as many blockages as the public model with less than half the parameters, and it processes each photo about twice as fast. That makes it practical to run on local hardware. The trade-off is more false alarms, which the human review step is there to catch.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Human in the loop -->
+    <section class="section" id="human-in-the-loop">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Control boundaries</div>
+          <h2>Human in the loop</h2>
+        </div>
+        <div class="prose-block">
+          <p>Human in the loop is used to verify the more complex images, where the model has lower confidence. Each detection carries a confidence score. The uncertain ones go to a reviewer with the photo, the outline and the effect on traffic.</p>
+          <p>The score also saves labor. Reviewers don't have to check every detection by hand, because strong ones go straight to the map and weak ones are held back. In the exercise, 29 of 61 obstacles needed a person. The list puts the ones with the most at stake first.</p>
+        </div>
+        <div class="triad-grid">
+          <div class="triad-col c1">
+            <h3>Model</h3>
+            <ul>
+              <li>Labels what each pixel shows</li>
+              <li>Reports how confident it is</li>
+            </ul>
+          </div>
+          <div class="triad-col c2">
+            <h3>Fixed rules</h3>
+            <ul>
+              <li>95% confidence or higher goes on the map</li>
+              <li>50% to 95% goes to a reviewer</li>
+              <li>Below 50% is held back</li>
+              <li>Duplicates are merged and the clearing order is calculated</li>
+            </ul>
+          </div>
+          <div class="triad-col c3">
+            <h3>People</h3>
+            <ul>
+              <li>Confirm, reject or correct each uncertain blockage</li>
+              <li>Decide where crews go</li>
+            </ul>
+          </div>
+        </div>
+
+        <figure class="map-compare">
+          <div class="map-toggle" role="group" aria-label="Review steps">
+            <button type="button" class="map-toggle-btn" aria-pressed="true" data-view="before"><span class="step-num">1</span>Before review</button>
+            <button type="button" class="map-toggle-btn" aria-pressed="false" data-view="flagged"><span class="step-num">2</span>Flagged</button>
+            <button type="button" class="map-toggle-btn" aria-pressed="false" data-view="decision"><span class="step-num">3</span>Reviewer decision</button>
+            <button type="button" class="map-toggle-btn" aria-pressed="false" data-view="after"><span class="step-num">4</span>After review</button>
+          </div>
+          <div class="map-view" data-view="before">
+            <div class="map-shot">
+              <picture>
+                <source srcset="img/adis-route-before.webp" type="image/webp">
+                <img src="img/adis-route-before.jpg" alt="QGIS map of Panama City in the exercise, under a banner reading Exercise, simulated scenario. A supply route labeled ASR 2 runs through the map as a dashed green line." loading="lazy" decoding="async" width="1200" height="595">
+              </picture>
+            </div>
+            <p class="review-note">Supply route ASR 2 shows as open on the map. A drone report of a blockage on Sherman Avenue, along that route, is waiting in the review list.</p>
+          </div>
+          <div class="map-view" data-view="flagged" hidden>
+            <div class="map-shot is-panel">
+              <picture>
+                <source srcset="img/adis-review-flagged.webp" type="image/webp">
+                <img src="img/adis-review-flagged.jpg" alt="The ADIS review panel in QGIS. The Sherman Avenue report is selected in a list of 29 waiting. Below it, the drone photo shows the blocked area outlined in orange, with the line: Road blocked, drone (model), confidence 0.91, 1211 square meters. If it's real, it adds 4 minutes to the city's total response time and 7 intersections get slower. Verify, Reject, Skip and Correct buttons sit underneath." loading="lazy" decoding="async" width="560" height="952">
+              </picture>
+            </div>
+            <p class="review-note">ADIS was 91% sure the road was blocked. That is below the 95% needed to go straight on the map, so the report went to a reviewer. The panel shows the photo, the outline and what the blockage would cost if it's real, which here was 4 more minutes of response time across the city.</p>
+          </div>
+          <div class="map-view" data-view="decision" hidden>
+            <div class="map-shot is-panel">
+              <picture>
+                <source srcset="img/adis-review-verified.webp" type="image/webp">
+                <img src="img/adis-review-verified.jpg" alt="The same review panel after the decision. The Sherman Avenue row now reads Verified, the queue shows 1 decided, and the button at the bottom reads Apply 1 decision to EOC map. A status line says: Verified, road blocked on Sherman Avenue. Apply when ready." loading="lazy" decoding="async" width="560" height="952">
+              </picture>
+            </div>
+            <p class="review-note">The reviewer can verify, reject, skip or correct each report. Here the reviewer verified it. The Sherman Avenue row now reads Verified, and the panel has moved on to the next report. The decision waits until it's applied to the map. In the exercise, the reviewer's decisions were simulated.</p>
+          </div>
+          <div class="map-view" data-view="after" hidden>
+            <div class="map-shot">
+              <picture>
+                <source srcset="img/adis-route-after.webp" type="image/webp">
+                <img src="img/adis-route-after.jpg" alt="The same map after the decision was applied. Part of supply route ASR 2 is now red and labeled blocked, next to the outline of the blockage." loading="lazy" decoding="async" width="1200" height="595">
+              </picture>
+            </div>
+            <p class="review-note">Once the decision is applied, ADIS rebuilds the map and recalculates the clearing order. The blocked stretch of ASR 2 now shows in red.</p>
+          </div>
+          <figcaption>One supply route in the exercise, from the review list to the map. The location and the reviewer are simulated. Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 6. Results of the exercise -->
+    <section class="section section-tint" id="results">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Results</div>
+          <h2>Obstacle clearing priority list</h2>
+        </div>
+        <div class="prose-block">
+          <p>We ran ADIS through a simulated first day after a hurricane in Panama City, Florida. The damage in the photos is from Hurricane Michael in 2018, and none of the photos were used to train the model. The public dataset has no GPS, so the locations and flight times were assigned for the exercise. Some photos were processed twice to simulate a second flight over the same area.</p>
+        </div>
+
+        <ol class="number-flow">
+          <li class="number-step">
+            <span class="number-big">36</span>
+            <span class="number-label">photos</span>
+          </li>
+          <li class="number-step">
+            <span class="number-big">105</span>
+            <span class="number-label">reports, 97 from the model and 8 invented to fill out the scenario</span>
+          </li>
+          <li class="number-step">
+            <span class="number-big">61</span>
+            <span class="number-label">separate obstacles after merging</span>
+          </li>
+          <li class="number-step number-split">
+            <span class="split-item"><span class="number-big">21</span><span class="number-label">on the map</span></span>
+            <span class="split-item"><span class="number-big">29</span><span class="number-label">waiting for a person</span></span>
+            <span class="split-item"><span class="number-big">8</span><span class="number-label">held back for low confidence</span></span>
+            <span class="split-item"><span class="number-big">3</span><span class="number-label">already cleared</span></span>
+          </li>
+        </ol>
+
+        <figure class="priority-figure">
+          <table class="priority-table">
+            <caption class="priority-title">Recommended clearing order, top five</caption>
+            <thead>
+              <tr>
+                <th scope="col">Order</th>
+                <th scope="col">Road</th>
+                <th scope="col">Source</th>
+                <th scope="col" class="col-score">Benefit score</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>Sherman Avenue</td><td><span class="source-tag">Model</span></td><td class="col-score"><div class="score-cell"><span class="score-bar" style="--score:100" aria-hidden="true"></span><span class="score-num">100</span></div></td></tr>
+              <tr><td>2</td><td>Frankford Avenue</td><td><span class="source-tag is-invented">Invented</span></td><td class="col-score"><div class="score-cell"><span class="score-bar" style="--score:19" aria-hidden="true"></span><span class="score-num">19</span></div></td></tr>
+              <tr><td>3</td><td>Unnamed street</td><td><span class="source-tag">Model</span></td><td class="col-score"><div class="score-cell"><span class="score-bar" style="--score:15" aria-hidden="true"></span><span class="score-num">15</span></div></td></tr>
+              <tr><td>4</td><td>West 17th Street</td><td><span class="source-tag is-invented">Invented</span></td><td class="col-score"><div class="score-cell"><span class="score-bar" style="--score:15" aria-hidden="true"></span><span class="score-num">15</span></div></td></tr>
+              <tr><td>5</td><td>East 4th Street</td><td><span class="source-tag">Model</span></td><td class="col-score"><div class="score-cell"><span class="score-bar" style="--score:9" aria-hidden="true"></span><span class="score-num">9</span></div></td></tr>
+            </tbody>
+          </table>
+          <figcaption>Benefit is the travel time saved by clearing each road, scored against the top one. Simulated locations.</figcaption>
+        </figure>
+
+        <div class="prose-block">
+          <p><strong class="strong-primary">ADIS recommended clearing Sherman Avenue first.</strong> In the exercise it was a supply route near a fire station, and clearing it helped more than clearing the other 20 combined.</p>
+          <p>That blockage was only about 1,800 square feet. The largest one covered 14,000 square feet and ranked near the bottom, because traffic could go around it.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Decisions that shaped it -->
+    <section class="section">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Key decisions</div>
+          <h2>Design decisions</h2>
+        </div>
+        <div class="card-grid">
+          <div class="decision-card">
+            <h3 class="dc-condition">The output is a CSV</h3>
+            <p>A database or hosted map layer needs a server and a steady connection. After a hurricane, a response team may have neither. A CSV opens in almost any mapping or analysis tool. All 21 obstacles on our exercise map came to about 8 KB, small enough for a weak satellite or radio link. If every link is down, someone can carry it on a thumb drive.</p>
+          </div>
+          <div class="decision-card">
+            <h3 class="dc-condition">It runs on one local machine</h3>
+            <p>Every step can run without a cloud service, because the people closest to the damage can't count on reaching one. The drone team's computer does the heavy processing, so the operations center only has to receive a small file. SAS Viya runs the same steps when there is a connection.</p>
+          </div>
+          <div class="decision-card">
+            <h3 class="dc-condition">It draws outlines instead of boxes</h3>
+            <p>A box around a blocked road also includes the houses beside it. An outline follows the debris, which lets ADIS measure the blockage. The outline also keeps its map position, and that removed an entire conversion step from the original design.</p>
+          </div>
+          <div class="decision-card">
+            <h3 class="dc-condition">It works with any mapping software</h3>
+            <p>Mapping tools already import CSVs, so an EOC can use the software it has without building a custom integration. The clearing order is calculated before the file reaches the map, which means the choice of software doesn't change the result. We used QGIS because it's free and open source. ArcGIS can run a similar analysis with its Network Analyst extension.</p>
+          </div>
+        </div>
+
+        <figure class="pace-figure">
+          <div class="pace-grid">
+            <div class="pace-end">
+              <span class="pace-end-title">Obstacle table</span>
+              <span class="pace-end-note">CSV, about 385 bytes per obstacle</span>
+            </div>
+            <div class="flow-arrow" aria-hidden="true"></div>
+            <ol class="pace-ladder">
+              <li><span class="pace-letter" aria-hidden="true">P</span><span class="pace-text"><span class="pace-tier">Primary</span>Commercial internet (fiber, cable, cellular)</span></li>
+              <li><span class="pace-letter" aria-hidden="true">A</span><span class="pace-text"><span class="pace-tier">Alternate</span>Satellite internet</span></li>
+              <li><span class="pace-letter" aria-hidden="true">C</span><span class="pace-text"><span class="pace-tier">Contingency</span>Radio (ham, HF, VHF/UHF)</span></li>
+              <li><span class="pace-letter" aria-hidden="true">E</span><span class="pace-text"><span class="pace-tier">Emergency</span>A runner with a thumb drive</span></li>
+            </ol>
+            <div class="flow-arrow" aria-hidden="true"></div>
+            <div class="pace-end">
+              <span class="pace-end-title">EOC map</span>
+              <span class="pace-end-note">Opens in any mapping software</span>
+            </div>
+          </div>
+          <figcaption>The communications plan. Each step down is a fallback for when the one above it fails.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 8. Who did what -->
+    <section class="section section-tint">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Roles and responsibilities</div>
+          <h2>Roles and responsibilities</h2>
+        </div>
+        <div class="roles-grid">
+          <div class="triad-col role-me">
+            <h3>My role</h3>
+            <ul>
+              <li>Team captain</li>
+              <li>Solution architecture</li>
+              <li>Human-in-the-loop integration</li>
+              <li>Directed model fine-tuning using Claude</li>
+              <li>Designed the communications plan</li>
+              <li>SAS capability integration</li>
+              <li>Produced the videos, from planning and filming the shots to recording the voiceover and directing the edit with Claude</li>
+            </ul>
+          </div>
+          <div class="triad-col c1">
+            <h3>Ned's role</h3>
+            <ul>
+              <li>Inspiration for the idea</li>
+              <li>Drone operator</li>
+              <li>Brought photogrammetry into the design</li>
+              <li>Set up meetings with people active in local disaster relief</li>
+              <li>Made sure the drone and communications plans work with the equipment local relief teams actually have, since my first design leaned on military gear</li>
+            </ul>
+          </div>
+          <div class="triad-col c2">
+            <h3>Matt's role</h3>
+            <ul>
+              <li>Assisted with solution brainstorming</li>
+            </ul>
+          </div>
+          <div class="triad-col c3">
+            <h3>Claude's role</h3>
+            <ul>
+              <li>Wrote the code</li>
+              <li>Orchestrated model training and tests</li>
+              <li>Technical consultation</li>
+              <li>Made the video graphics and edited the videos</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Limitations and what's next -->
+    <section class="section">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Limitations</div>
+          <h2>Limitations</h2>
+        </div>
+        <div class="limits-block">
+          <p>ADIS is sound in principle, but it has its limitations.</p>
+          <ul class="limits-list">
+            <li>ADIS was tested in a simulated scenario. It would need to be tested during an actual disaster to be refined further.</li>
+            <li>The model is only as good as its training data, which came from one hurricane. It would need more robust training before operational use.</li>
+            <li>The 95% confidence level was a starting point and still needs tuning.</li>
+            <li>The model is limited to non-commercial use by the license on the NVIDIA model it came from.</li>
+            <li>AI can make mistakes. Bringing this kind of technology into disaster relief should be done responsibly and carefully, because lives could be affected.</li>
+          </ul>
+          <h3>What's next</h3>
+          <p>The biggest step forward would be event stream processing, which handles live data as it arrives. SAS Event Stream Processing is one example. It would give ADIS a central hub for live feeds, including sensors that local governments already have in place, such as traffic cameras and flood gauges.</p>
+          <p>ADIS could also take in other types of reports. Radio traffic, phone calls and written messages all need to be interpreted for meaning, and AI voice and text models can do that. Each one would feed into the same record as the drone photos.</p>
+          <div class="inspect-links">
+            <a href="https://github.com/Dave-Domingo/ADIS" target="_blank" rel="noopener">GitHub</a> &middot; <a href="https://github.com/Dave-Domingo/ADIS/releases/tag/v1.0" target="_blank" rel="noopener">Model download</a> &middot; <a href="https://communities.sas.com/t5/SAS-Hacker-s-Hub/KeyLucent-AI-Disaster-Intelligence-System-ADIS/ta-p/993676" target="_blank" rel="noopener">SAS Hackathon page</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer-inner">
+        <div class="footer-links">
+          <a href="resume.html">Resume</a>
+          <a href="https://github.com/Dave-Domingo" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.linkedin.com/in/davedomingoai" target="_blank" rel="noopener">LinkedIn</a>
+          <span class="footer-link-disabled">YouTube <span class="soon-tag">Soon</span></span>
+          <a href="contact.html">Contact</a>
+          <a href="#top" onclick="event.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'});">Back to top</a>
+        </div>
+        <div class="footer-meta">
+          <p>&copy; 2026 Dave Domingo</p>
+          <p>This page was coded with Claude Code.</p>
+        </div>
+      </div>
+    </footer>
+
+    <script src="js/nav.js?v=1"></script>
+    <script>
+      // Step toggle for the review sequence (Visual C).
+      document.querySelectorAll('.map-toggle-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var view = btn.getAttribute('data-view');
+          document.querySelectorAll('.map-toggle-btn').forEach(function(b) {
+            b.setAttribute('aria-pressed', String(b === btn));
+          });
+          document.querySelectorAll('.map-view').forEach(function(p) {
+            p.hidden = p.getAttribute('data-view') !== view;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
